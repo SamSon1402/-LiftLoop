@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiftLoop — Closed-loop campaign measurement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000000;--bg-card:#0a0a0c;--bg-elevated:#131317;
+  --border:rgba(255,255,255,0.08);--border-strong:rgba(255,255,255,0.16);
+  --text:#f4f4f6;--text-secondary:#9a9aa4;--text-muted:#5f5f68;
+  --violet:#7b61ff;--blue:#4a78ff;--green:#34d399;--amber:#f5b04a;--red:#ff5d5d;
+  --mono:'JetBrains Mono',monospace;--display:'Space Grotesk',sans-serif;--body:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;position:relative;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(70% 55% at 100% 0%, rgba(74,120,255,0.14) 0%, transparent 55%),
+  radial-gradient(60% 50% at 0% 100%, rgba(52,211,153,0.09) 0%, transparent 55%),
+  radial-gradient(40% 40% at 88% 92%, rgba(123,97,255,0.05) 0%, transparent 60%)}
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 28px}
+.header{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);background:rgba(0,0,0,0.55);border-bottom:1px solid var(--border)}
+.header-inner{max-width:1280px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-name{font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:-0.01em}
+.brand-sub{font-size:0.62rem;color:var(--text-muted);letter-spacing:0.14em;text-transform:uppercase;font-family:var(--mono)}
+.nav{display:flex;gap:8px;align-items:center}
+.chip{font-family:var(--mono);font-size:0.66rem;color:var(--text-secondary);border:1px solid var(--border);padding:6px 11px;border-radius:999px}
+.chip.live{color:var(--green);border-color:rgba(52,211,153,0.35)}
+.chip.live::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:middle;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero{padding:64px 0 36px;max-width:920px}
+.eyebrow{font-family:var(--mono);font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--blue);margin-bottom:20px}
+.hero h1{font-family:var(--display);font-weight:700;font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.02;letter-spacing:-0.03em;margin-bottom:18px}
+.hero h1 .dim{color:var(--text-muted)}
+.hero p{font-size:1.06rem;line-height:1.6;color:var(--text-secondary);max-width:680px}
+.controls-row{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.select-wrap{display:flex;flex-direction:column;gap:6px}
+.select-wrap label{font-family:var(--mono);font-size:0.64rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-muted)}
+select{font-family:var(--body);font-size:0.86rem;background:var(--bg-card);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;padding:10px 14px;cursor:pointer;min-width:230px}
+select:focus{outline:none;border-color:var(--blue)}
+.btn{font-family:var(--body);font-weight:600;font-size:0.9rem;padding:13px 22px;border-radius:999px;cursor:pointer;border:1px solid transparent;transition:.2s;display:inline-flex;align-items:center;gap:9px}
+.btn-primary{background:#fff;color:#000}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(255,255,255,0.12)}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--border-strong)}
+.btn-ghost:hover{background:rgba(255,255,255,0.04)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.section-label{font-family:var(--mono);font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--text-muted);margin:46px 0 16px;display:flex;align-items:center;gap:12px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.panel-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-head h3{font-family:var(--display);font-weight:600;font-size:0.96rem;display:flex;align-items:center;gap:9px}
+.panel-head .hint{font-family:var(--mono);font-size:0.68rem;color:var(--text-muted)}
+.panel-body{padding:20px}
+.legend{display:flex;gap:18px;margin-bottom:14px}
+.legend span{font-size:0.74rem;color:var(--text-secondary);display:flex;align-items:center;gap:7px}
+.legend i{width:18px;height:3px;border-radius:3px;display:inline-block}
+.chart-box{position:relative;width:100%}
+svg.chart{width:100%;height:auto;display:block}
+.lift-band{fill:rgba(52,211,153,0.12)}
+.gridline{stroke:var(--border);stroke-width:1}
+.axis-label{fill:var(--text-muted);font-family:var(--mono);font-size:10px}
+.exposed-line{fill:none;stroke:var(--green);stroke-width:2.5;stroke-linecap:round}
+.control-line{fill:none;stroke:var(--text-muted);stroke-width:2;stroke-dasharray:5 5}
+.lift-callout{fill:var(--green);font-family:var(--mono);font-size:12px;font-weight:600}
+.bigstat{text-align:left;margin-bottom:18px}
+.bigstat .v{font-family:var(--display);font-weight:700;font-size:3rem;letter-spacing:-0.03em;color:var(--green);line-height:1}
+.bigstat .l{font-size:0.78rem;color:var(--text-secondary);margin-top:6px}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.kv:last-child{border-bottom:none}
+.kv .k{font-size:0.82rem;color:var(--text-secondary)}
+.kv .v{font-family:var(--mono);font-size:0.92rem;font-weight:600}
+.kv .v.pos{color:var(--green)}.kv .v.blue{color:#7ea0ff}
+.sig{margin-top:14px;padding:12px 14px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);font-size:0.78rem;color:var(--text-secondary);display:flex;gap:10px;align-items:center}
+.sig .dot{width:9px;height:9px;border-radius:50%;background:var(--text-muted);flex:none}
+.sig.ok .dot{background:var(--green)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+@media(max-width:680px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metric{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:16px}
+.metric .mv{font-family:var(--mono);font-weight:600;font-size:1.4rem;letter-spacing:-0.02em}
+.metric .ml{font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em;margin-top:4px}
+.metric.green .mv{color:var(--green)}.metric.blue .mv{color:#7ea0ff}.metric.violet .mv{color:#a18bff}.metric.amber .mv{color:var(--amber)}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:18px}
+@media(max-width:860px){.flow{grid-template-columns:repeat(2,1fr)}}
+.node{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:14px;text-align:center;transition:.3s}
+.node .ni{font-family:var(--mono);font-size:0.6rem;color:var(--text-muted)}
+.node .nn{font-size:0.82rem;font-weight:600;margin-top:5px}
+.node.on{border-color:rgba(74,120,255,0.5);box-shadow:0 0 0 1px rgba(74,120,255,0.2)}
+.node.on .ni{color:#7ea0ff}
+.footer-note{margin:54px 0 60px;padding-top:22px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--text-muted);line-height:1.6;font-family:var(--mono)}
+.footer-note b{color:var(--text-secondary)}
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.overlay.show{display:flex}
+.loader{display:grid;grid-template-columns:repeat(4,12px);grid-auto-rows:12px;gap:5px;margin-bottom:26px}
+.loader span{background:var(--blue);border-radius:3px;animation:lp 1.3s ease-in-out infinite}
+.loader span:nth-child(3n){background:var(--green)}.loader span:nth-child(4n){background:#fff}
+@keyframes lp{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+.ov-t{font-family:var(--display);font-weight:600;font-size:1.05rem;margin-bottom:6px}
+.ov-s{font-family:var(--mono);font-size:0.78rem;color:var(--text-muted);margin-bottom:20px}
+.ov-bar{width:260px;height:4px;background:var(--bg-elevated);border-radius:3px;overflow:hidden}
+.ov-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .25s}
+.toast{position:fixed;bottom:24px;right:24px;z-index:300;background:var(--bg-card);border:1px solid var(--border-strong);border-radius:13px;padding:13px 18px;display:flex;gap:11px;align-items:center;box-shadow:0 18px 50px rgba(0,0,0,0.6);transform:translateY(120px);opacity:0;transition:.4s cubic-bezier(.4,0,.2,1)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast .ti{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.toast .tt{font-size:0.84rem;font-weight:600}.toast .tm{font-size:0.7rem;color:var(--text-muted);font-family:var(--mono)}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="1" y="1" width="32" height="32" rx="9" stroke="url(#g)" stroke-width="1.4"/><path d="M8 21c4-9 14 1 18-8" stroke="url(#g)" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="13" r="2.2" fill="#34d399"/><defs><linearGradient id="g" x1="0" y1="0" x2="34" y2="34"><stop stop-color="#4a78ff"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs></svg>
+      <div><div class="brand-name">LiftLoop</div><div class="brand-sub">Demo · Médiaperformances</div></div>
+    </div>
+    <div class="nav"><span class="chip">BigQuery · dbt</span><span class="chip">Vertex AI</span><span class="chip live" id="hdrState">idle</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Closed-loop measurement</div>
+    <h1>Prove the campaign<br><span class="dim">actually moved sales.</span></h1>
+    <p>Exposed stores ran the in-store campaign. Matched control stores did not. LiftLoop compares the two over the flight window, isolates the incremental sales lift, and runs the significance test — the unified measurement brands are asking for across in-store, on-site and the wider web.</p>
+    <div class="controls-row">
+      <div class="select-wrap">
+        <label for="camp">Campaign</label>
+        <select id="camp">
+          <option value="0">Danone Activia — DOOH endcap · 2 wk</option>
+          <option value="1">Coca-Cola — ESL price + e-paper · 3 wk</option>
+          <option value="2">Nestlé Purina — aisle DOOH · 2 wk</option>
+        </select>
+      </div>
+      <div class="select-wrap"><label>&nbsp;</label>
+        <button class="btn btn-primary" id="runBtn" onclick="run()">
+          <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 2l9 5-9 5V2z" fill="currentColor"/></svg>
+          Measure lift
+        </button>
+      </div>
+      <div class="select-wrap"><label>&nbsp;</label><button class="btn btn-ghost" onclick="reset()">Reset</button></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head"><h3>Exposed vs control — daily sales index</h3><span class="hint" id="windowTag">14-day flight</span></div>
+      <div class="panel-body">
+        <div class="legend">
+          <span><i style="background:var(--green)"></i>Exposed stores</span>
+          <span><i style="background:var(--text-muted)"></i>Control stores</span>
+          <span><i style="background:rgba(52,211,153,0.35)"></i>Incremental lift</span>
+        </div>
+        <div class="chart-box">
+          <svg class="chart" viewBox="0 0 720 320" id="chart" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Result</h3></div>
+      <div class="panel-body">
+        <div class="bigstat"><div class="v" id="liftVal">—</div><div class="l">Incremental sales lift</div></div>
+        <div class="kv"><span class="k">Incremental revenue</span><span class="v pos" id="incRev">—</span></div>
+        <div class="kv"><span class="k">iROAS</span><span class="v blue" id="iroas">—</span></div>
+        <div class="kv"><span class="k">Exposed stores</span><span class="v" id="expN">—</span></div>
+        <div class="kv"><span class="k">Control stores</span><span class="v" id="ctrlN">—</span></div>
+        <div class="kv"><span class="k">p-value</span><span class="v" id="pval">—</span></div>
+        <div class="sig" id="sigBox"><div class="dot"></div><span id="sigText">Run a measurement to compute significance.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric green"><div class="mv" id="mExposures">0</div><div class="ml">Impressions matched</div></div>
+    <div class="metric blue"><div class="mv" id="mBaskets">0</div><div class="ml">Baskets attributed</div></div>
+    <div class="metric violet"><div class="mv" id="mModel">queued</div><div class="ml">Vertex lift model</div></div>
+    <div class="metric amber"><div class="mv" id="mConf">—</div><div class="ml">Confidence</div></div>
+  </div>
+
+  <div class="section-label">Measurement pipeline</div>
+  <div class="flow" id="flow">
+    <div class="node" data-i="0"><div class="ni">01</div><div class="nn">Impressions</div></div>
+    <div class="node" data-i="1"><div class="ni">02</div><div class="nn">Join sales</div></div>
+    <div class="node" data-i="2"><div class="ni">03</div><div class="nn">Match control</div></div>
+    <div class="node" data-i="3"><div class="ni">04</div><div class="nn">Lift model</div></div>
+    <div class="node" data-i="4"><div class="ni">05</div><div class="nn">Significance</div></div>
+  </div>
+
+  <div class="footer-note">
+    Demo only — figures are simulated. <b>Method:</b> matched-market incrementality (exposed vs synthetic control) in BigQuery + dbt, lift &amp; CI estimated with a Vertex AI model. This is the "measurement" half of the pipelines the role feeds — the same closed-loop number Infinity Advertising / Mousquetaires need across channels.
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="loader"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="ov-t">Running measurement</div>
+  <div class="ov-s" id="ovStage">Pulling exposure logs…</div>
+  <div class="ov-bar"><i id="ovBar"></i></div>
+</div>
+
+<div class="toast" id="toast"><div class="ti"></div><div><div class="tt" id="toastT">Done</div><div class="tm" id="toastM"></div></div></div>
+
+<script>
+const CAMPAIGNS=[
+  {name:'Danone Activia',days:14,lift:8.4,exp:412,ctrl:398,rev:286000,roas:4.2,p:0.003,imp:1840000,bask:96400,conf:'97%'},
+  {name:'Coca-Cola',days:21,lift:11.7,exp:530,ctrl:511,rev:512000,roas:5.6,p:0.001,imp:3120000,bask:171200,conf:'99%'},
+  {name:'Nestlé Purina',days:14,lift:5.9,exp:288,ctrl:294,rev:142000,roas:3.1,p:0.018,imp:910000,bask:48700,conf:'94%'},
+];
+let running=false,raf=null;
+function $(id){return document.getElementById(id)}
+function fmt(n){return Math.round(n).toLocaleString('en-US')}
+function eur(n){return '€'+Math.round(n).toLocaleString('en-US')}
+
+const W=720,H=320,PAD={l:42,r:18,t:18,b:34};
+function genSeries(c){
+  // build daily index; control hovers ~100, exposed diverges after day ~ start
+  const n=c.days;const ctrl=[],exp=[];
+  let seed=c.name.length*7+c.days;
+  function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  const onset=Math.floor(n*0.28);
+  for(let i=0;i<n;i++){
+    const base=100+(rnd()-0.5)*5+Math.sin(i*0.7)*2;
+    ctrl.push(base);
+    let e=base;
+    if(i>=onset){const ramp=Math.min(1,(i-onset)/(n*0.4));e=base*(1+ (c.lift/100)*ramp);}
+    exp.push(e);
+  }
+  return {ctrl,exp,onset};
+}
+function sx(i,n){return PAD.l+(i/(n-1))*(W-PAD.l-PAD.r)}
+function sy(v,min,max){return PAD.t+(1-(v-min)/(max-min))*(H-PAD.t-PAD.b)}
+
+function drawChart(c,prog){
+  const {ctrl,exp}=genSeries(c);const n=c.days;
+  const all=ctrl.concat(exp);let min=Math.min(...all)-3,max=Math.max(...all)+3;
+  const svg=$('chart');
+  const shown=Math.max(2,Math.round(n*prog));
+  function path(arr){let d='';for(let i=0;i<shown;i++){d+=(i?'L':'M')+sx(i,n).toFixed(1)+' '+sy(arr[i],min,max).toFixed(1)+' '}return d}
+  // lift band polygon between exposed & control up to shown
+  let band='M';
+  for(let i=0;i<shown;i++)band+=sx(i,n).toFixed(1)+' '+sy(exp[i],min,max).toFixed(1)+' L';
+  for(let i=shown-1;i>=0;i--)band+=sx(i,n).toFixed(1)+' '+sy(ctrl[i],min,max).toFixed(1)+' L';
+  band=band.slice(0,-2)+'Z';
+  // gridlines
+  let grid='';for(let g=0;g<=4;g++){const y=PAD.t+g/4*(H-PAD.t-PAD.b);grid+=`<line class="gridline" x1="${PAD.l}" y1="${y}" x2="${W-PAD.r}" y2="${y}"/>`;
+    const val=Math.round(max-(g/4)*(max-min));grid+=`<text class="axis-label" x="${PAD.l-8}" y="${y+3}" text-anchor="end">${val}</text>`}
+  // x labels
+  let xl='';for(let i=0;i<n;i+=Math.ceil(n/7)){xl+=`<text class="axis-label" x="${sx(i,n)}" y="${H-12}" text-anchor="middle">D${i+1}</text>`}
+  // callout at end
+  let callout='';
+  if(shown>=n){
+    const ex=exp[n-1],ct=ctrl[n-1];const my=(sy(ex,min,max)+sy(ct,min,max))/2;
+    callout=`<text class="lift-callout" x="${W-PAD.r-2}" y="${my}" text-anchor="end">+${c.lift}%</text>`;
+  }
+  svg.innerHTML=`${grid}<path class="lift-band" d="${band}"/><path class="control-line" d="${path(ctrl)}"/><path class="exposed-line" d="${path(exp)}"/>${xl}${callout}`;
+}
+
+const ovStages=['Pulling exposure logs…','Joining loyalty baskets…','Matching control stores…','Fitting Vertex lift model…','Running significance test…'];
+function run(){
+  if(running)return;
+  const ov=$('overlay'),bar=$('ovBar'),st=$('ovStage');ov.classList.add('show');let p=0,si=0;
+  const t=setInterval(()=>{p=Math.min(100,p+Math.random()*15+8);bar.style.width=p+'%';
+    const ni=Math.min(ovStages.length-1,Math.floor(p/100*ovStages.length));if(ni!==si){si=ni;st.textContent=ovStages[si]}
+    if(p>=100){clearInterval(t);setTimeout(()=>{ov.classList.remove('show');start()},260)}},90);
+}
+
+function start(){
+  running=true;$('runBtn').disabled=true;$('hdrState').textContent='measuring';
+  const c=CAMPAIGNS[+$('camp').value];
+  $('windowTag').textContent=c.days+'-day flight';
+  $('mModel').textContent='running';$('mModel').style.color='#a18bff';
+  toast('Measurement running','Exposed '+c.exp+' · control '+c.ctrl+' stores');
+  const nodes=document.querySelectorAll('.node');
+  const start=performance.now();const DUR=4200;
+  function frame(now){
+    let p=Math.min(1,(now-start)/DUR);
+    const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    drawChart(c,e);
+    $('mExposures').textContent=fmt(c.imp*e);
+    $('mBaskets').textContent=fmt(c.bask*e);
+    // counting result values
+    $('liftVal').textContent='+'+(c.lift*e).toFixed(1)+'%';
+    $('incRev').textContent=eur(c.rev*e);
+    $('iroas').textContent=(c.roas*e).toFixed(1)+'×';
+    $('expN').textContent=fmt(c.exp);$('ctrlN').textContent=fmt(c.ctrl);
+    const ni=Math.min(4,Math.floor(e*5));nodes.forEach((nd,i)=>nd.classList.toggle('on',i<=ni&&e>0.02));
+    if(p<1)raf=requestAnimationFrame(frame);else finish(c);
+  }
+  raf=requestAnimationFrame(frame);
+}
+
+function finish(c){
+  running=false;$('runBtn').disabled=false;$('hdrState').textContent='complete';
+  $('liftVal').textContent='+'+c.lift.toFixed(1)+'%';
+  $('incRev').textContent=eur(c.rev);$('iroas').textContent=c.roas.toFixed(1)+'×';
+  $('pval').textContent=c.p.toFixed(3);
+  $('pval').className='v '+(c.p<0.05?'pos':'');
+  $('mModel').textContent='fitted';$('mModel').style.color='#a18bff';
+  $('mConf').textContent=c.conf;
+  document.querySelectorAll('.node').forEach(n=>n.classList.add('on'));
+  const sig=$('sigBox');
+  if(c.p<0.05){sig.classList.add('ok');$('sigText').textContent='Statistically significant (p < 0.05). Lift is real, not noise.';}
+  else{sig.classList.remove('ok');$('sigText').textContent='Not significant — widen the window or add control stores.';}
+  toast('Measurement complete','+'+c.lift+'% lift · iROAS '+c.roas+'× · p='+c.p.toFixed(3));
+}
+
+function reset(){
+  if(raf)cancelAnimationFrame(raf);running=false;$('runBtn').disabled=false;$('hdrState').textContent='idle';
+  $('chart').innerHTML='';
+  $('liftVal').textContent='—';['incRev','iroas','expN','ctrlN','pval'].forEach(id=>$(id).textContent='—');
+  $('pval').className='v';
+  ['mExposures','mBaskets'].forEach(id=>$(id).textContent='0');
+  $('mModel').textContent='queued';$('mModel').style.color='';$('mConf').textContent='—';
+  document.querySelectorAll('.node').forEach(n=>n.classList.remove('on'));
+  const sig=$('sigBox');sig.classList.remove('ok');$('sigText').textContent='Run a measurement to compute significance.';
+  toast('Reset','Measurement cleared');
+}
+let toastTimer=null;
+function toast(t,m){$('toastT').textContent=t;$('toastM').textContent=m;const el=$('toast');el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)}
+</script>
+</body>
+</html>

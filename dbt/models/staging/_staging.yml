@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: raw
+    database: mediaperf-rat-prod
+    schema: raw
+    tables:
+      - name: device_impressions
+        loaded_at_field: impression_ts
+        freshness:
+          warn_after: {count: 12, period: hour}
+      - name: loyalty_baskets
+        loaded_at_field: sales_date
+      - name: campaigns
+      - name: campaign_control
+
+models:
+  - name: stg_exposures
+    columns:
+      - name: campaign_id
+        tests: [not_null]
+      - name: store_key
+        tests: [not_null]
+  - name: stg_sales
+    columns:
+      - name: amount_eur
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false

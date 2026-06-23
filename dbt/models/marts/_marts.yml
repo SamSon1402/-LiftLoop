@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: store_daily_sales
+    columns:
+      - name: daily_sales
+        tests: [not_null]
+
+  - name: campaign_exposure
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [campaign_id, store_key]
+
+  - name: campaign_lift
+    description: Per-store pre/flight sales panel, one row per store per group.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [campaign_id, group_name, store_id]
+    columns:
+      - name: group_name
+        tests:
+          - accepted_values:
+              values: ["exposed", "control"]
+      - name: pre_avg_daily_sales
+        tests: [not_null]
+      - name: flight_avg_daily_sales
+        tests: [not_null]
